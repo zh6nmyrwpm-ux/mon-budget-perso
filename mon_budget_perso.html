@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><title>Mon budget perso</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033;background:#f3f5f8}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:680px;margin:auto;padding:20px 16px 42px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+h1{font-size:27px;margin:0}h2{font-size:18px;margin:0 0 14px}.muted{color:#697386;font-size:13px}
+.card{background:#fff;border:1px solid #e6e9ef;border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 3px 14px #17203308}
+input,select,button{font:inherit}input,select{width:100%;padding:12px;border:1px solid #d9de e7;border:1px solid #d9dee7;border-radius:11px;background:#fff;color:#172033}
+label{display:block;font-size:13px;color:#596579;margin:0 0 6px}.field{margin:12px 0}
+.balance{background:#111827;color:white;border-radius:20px;padding:20px;margin:14px 0}.balance .muted{color:#c3cad6}.big{font-size:34px;font-weight:750;margin:7px 0 12px;letter-spacing:-1px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f6f7fa;border-radius:13px;padding:12px}.stat b{display:block;font-size:19px;margin-top:5px}
+button{border:0;border-radius:11px;padding:12px 15px;background:#2563eb;color:#fff;font-weight:650;cursor:pointer}.secondary{background:#edf1f7;color:#273449}.danger{background:#fff0f0;color:#b42318}.full{width:100%}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.expense{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f4}.expense:last-child{border:0}.expense-main{flex:1;min-width:0}.expense-main strong{display:block;overflow-wrap:anywhere}.expense small{color:#697386}.amount{font-weight:700;white-space:nowrap}.pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#eef2f8;color:#475569}
+.tabs{display:flex;gap:7px;margin:12px 0}.tabs button{flex:1;padding:9px 5px;font-size:13px}.tabs .active{background:#172033;color:#fff}
+.progress{height:8px;background:#3a4352;border-radius:20px;overflow:hidden}.progress span{display:block;height:100%;background:#34d399}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{font-size:12px;padding:9px 11px}.empty{text-align:center;color:#697386;padding:20px 0}
+hr{border:0;border-top:1px solid #edf0f4;margin:13px 0}.note{font-size:12px;color:#6b7280;line-height:1.45}
+@media(min-width:560px){main{padding-top:30px}}
+</style></head>
+<body><main>
+<header class="top"><div><h1>Mon budget perso</h1><div class="muted">Mes revenus · mes dépenses · mon reste</div></div><div style="font-size:28px">💶</div></header>
+<section class="card">
+ <div class="row"><h2>Mon mois</h2><span class="pill" id="saveState">Sauvegarde locale</span></div>
+ <div class="field"><label for="month">Mois</label><input id="month" type="month"></div>
+ <div class="field"><label for="salary">Salaire net reçu (€)</label><input id="salary" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex. 2000"></div>
+</section>
+<section class="balance">
+ <div class="muted">RESTE APRÈS TOUTES LES DÉPENSES PRÉVUES</div><div class="big" id="endBalance">0,00 €</div>
+ <div class="progress"><span id="bar" style="width:0%"></span></div>
+ <div class="row muted" style="margin-top:9px"><span id="spentPct">0 % dépensé</span><span id="budgetTotal">Budget : 0,00 €</span></div>
+</section>
+<div class="stats">
+ <div class="stat"><div class="muted">Déjà payé</div><b id="paidTotal">0,00 €</b></div>
+ <div class="stat"><div class="muted">Encore à payer</div><b id="dueTotal">0,00 €</b></div>
+ <div class="stat"><div class="muted">Disponible maintenant*</div><b id="available">0,00 €</b></div>
+ <div class="stat"><div class="muted">Dépenses prévues</div><b id="allTotal">0,00 €</b></div>
+</div>
+<section class="card">
+ <h2 id="formTitle">Ajouter une dépense</h2>
+ <form id="expenseForm">
+  <div class="field"><label for="expenseName">Nom</label><input id="expenseName" required maxlength="70" placeholder="Ex. Assurance voiture"></div>
+  <div class="stats">
+   <div class="field"><label for="expenseAmount">Montant (€)</label><input id="expenseAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="45,50"></div>
+   <div class="field"><label for="category">Catégorie</label><select id="category"><option>Logement</option><option>Factures</option><option>Courses</option><option>Transport</option><option>Assurances</option><option>Abonnements</option><option>Loisirs</option><option>Santé</option><option>Autre</option></select></div>
+  </div>
+  <div class="stats">
+   <div class="field"><label for="kind">Type</label><select id="kind"><option>Fixe</option><option>Variable</option></select></div>
+   <div class="field"><label for="paid">État</label><select id="paid"><option value="false">À payer</option><option value="true">Déjà payée</option></select></div>
+  </div>
+  <div class="actions"><button type="submit" id="submitBtn">Ajouter la dépense</button><button type="button" class="secondary" id="cancelEdit" hidden>Annuler</button></div>
+ </form>
+</section>
+<section class="card">
+ <div class="row"><h2 style="margin:0">Mes dépenses</h2><span class="pill" id="count">0 dépense</span></div>
+ <div class="tabs"><button class="active" data-filter="all">Toutes</button><button class="secondary" data-filter="due">À payer</button><button class="secondary" data-filter="paid">Payées</button></div>
+ <div id="expenses"></div>
+ <hr><div class="row"><span class="muted">Dépenses fixes</span><strong id="fixedTotal">0,00 €</strong></div>
+ <div class="row" style="margin-top:8px"><span class="muted">Dépenses variables</span><strong id="variableTotal">0,00 €</strong></div>
+</section>
+<section class="card">
+ <h2>Sauvegarde et historique</h2>
+ <p class="note">Les données sont enregistrées automatiquement dans ce navigateur sur cet appareil. Exporte régulièrement une copie pour éviter toute perte si tu changes de téléphone ou de navigateur.</p>
+ <div class="actions"><button id="exportBtn">Exporter ma sauvegarde</button><button class="secondary" id="importBtn">Importer une sauvegarde</button><input id="fileInput" type="file" accept="application/json,.json" hidden></div>
+ <hr><div class="row"><span class="muted">Mois enregistrés</span><strong id="monthCount">0</strong></div>
+ <div class="field"><label for="history">Consulter un autre mois</label><select id="history"></select></div>
+ <button class="secondary full" id="newMonth">Créer / ouvrir le mois actuel</button>
+</section>
+<p class="note">* Disponible maintenant = salaire moins les dépenses déjà payées. Le reste de fin de mois tient compte de toutes les dépenses prévues. Les données restent privées dans le stockage local du navigateur.</p>
+</main>
+<script>
+const KEY='mon-budget-perso-v1';
+const $=id=>document.getElementById(id);
+const money=n=>(Number(n)||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+const now=new Date(), pad=n=>String(n).padStart(2,'0');
+const currentKey=()=>`${$('month').value}`;
+let db={}, activeFilter='all', editing=null;
+function monthLabel(k){if(!k)return '';let [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});}
+function load(){try{db=JSON.parse(localStorage.getItem(KEY)||'{}');if(!db||typeof db!=='object')db={};}catch(e){db={};} }
+function save(){localStorage.setItem(KEY,JSON.stringify(db));$('saveState').textContent='✓ Sauvegardé';}
+function ensure(k){if(!db[k])db[k]={salary:0,expenses:[]};}
+function data(){let k=currentKey();ensure(k);return db[k];}
+function render(){
+ let d=data(), xs=d.expenses||[], total=xs.reduce((s,x)=>s+x.amount,0), paid=xs.filter(x=>x.paid).reduce((s,x)=>s+x.amount,0), due=total-paid, salary=Number(d.salary)||0;
+ $('salary').value=d.salary||'';$('endBalance').textContent=money(salary-total);$('endBalance').style.color=salary-total<0?'#fca5a5':'#fff';
+ $('paidTotal').textContent=money(paid);$('dueTotal').textContent=money(due);$('available').textContent=money(salary-paid);$('allTotal').textContent=money(total);$('budgetTotal').textContent='Budget : '+money(salary);
+ let pct=salary>0?Math.round(total/salary*100):0;$('spentPct').textContent=pct+' % dépensé';$('bar').style.width=Math.min(100,Math.max(0,pct))+'%';
+ $('count').textContent=xs.length+' dépense'+(xs.length>1?'s':'');
+ $('fixedTotal').textContent=money(xs.filter(x=>x.kind==='Fixe').reduce((s,x)=>s+x.amount,0));
+ $('variableTotal').textContent=money(xs.filter(x=>x.kind!=='Fixe').reduce((s,x)=>s+x.amount,0));
+ const list=$('expenses');list.innerHTML='';
+ let shown=xs.filter(x=>activeFilter==='all'||(activeFilter==='paid'?x.paid:!x.paid));
+ if(!shown.length){list.innerHTML='<div class="empty">Aucune dépense dans cette liste.</div>';}
+ shown.forEach(x=>{
+  let el=document.createElement('div');el.className='expense';
+  let main=document.createElement('div');main.className='expense-main';
+  let strong=document.createElement('strong');strong.textContent=x.name;
+  let small=document.createElement('small');small.textContent=x.category+' · '+x.kind+' · '+(x.paid?'Payée':'À payer');
+  main.append(strong,small);
+  let right=document.createElement('div');right.style.textAlign='right';
+  let amt=document.createElement('div');amt.className='amount';amt.textContent=money(x.amount);
+  let actions=document.createElement('div');actions.className='actions';actions.style.justifyContent='flex-end';actions.style.marginTop='5px';
+  let toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=x.paid?'Annuler paiement':'Marquer payée';toggle.onclick=()=>{x.paid=!x.paid;save();render();};
+  let edit=document.createElement('button');edit.className='secondary';edit.textContent='Modifier';edit.onclick=()=>startEdit(x.id);
+  let del=document.createElement('button');del.className='danger';del.textContent='Supprimer';del.onclick=()=>{if(confirm('Supprimer cette dépense ?')){d.expenses=d.expenses.filter(y=>y.id!==x.id);save();render();}};
+  actions.append(toggle,edit,del);right.append(amt,actions);el.append(main,right);list.append(el);
+ });
+ let keys=Object.keys(db).sort().reverse();$('monthCount').textContent=keys.length;
+ let hist=$('history');hist.innerHTML='';keys.forEach(k=>{let o=document.createElement('option');o.value=k;o.textContent=monthLabel(k);hist.append(o);});hist.value=currentKey();
+}
+function resetForm(){editing=null;$('expenseForm').reset();$('formTitle').textContent='Ajouter une dépense';$('submitBtn').textContent='Ajouter la dépense';$('cancelEdit').hidden=true;}
+function startEdit(id){let x=data().expenses.find(z=>z.id===id);if(!x)return;editing=id;$('expenseName').value=x.name;$('expenseAmount').value=x.amount;$('category').value=x.category;$('kind').value=x.kind;$('paid').value=String(x.paid);$('formTitle').textContent='Modifier la dépense';$('submitBtn').textContent='Enregistrer les modifications';$('cancelEdit').hidden=false;window.scrollTo({top:$('expenseForm').getBoundingClientRect().top+scrollY-20,behavior:'smooth'});}
+$('month').value=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+load();ensure(currentKey());save();render();
+$('salary').addEventListener('change',()=>{data().salary=Math.max(0,Number($('salary').value)||0);save();render();});
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();let d=data(), item={id:editing||Date.now(),name:$('expenseName').value.trim(),amount:Math.round(Number($('expenseAmount').value)*100)/100,category:$('category').value,kind:$('kind').value,paid:$('paid').value==='true'};if(!item.name||item.amount<=0)return;if(editing){let i=d.expenses.findIndex(x=>x.id===editing);if(i>=0)d.expenses[i]=item;}else d.expenses.push(item);save();resetForm();render();});
+$('cancelEdit').onclick=resetForm;
+$('month').addEventListener('change',()=>{ensure(currentKey());save();resetForm();render();});
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(z=>{z.classList.toggle('active',z===b);z.classList.toggle('secondary',z!==b);});render();});
+$('history').onchange=()=>{$('month').value=$('history').value;resetForm();render();};
+$('newMonth').onclick=()=>{let k=currentKey();ensure(k);save();render();alert('Le mois '+monthLabel(k)+' est prêt.');};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-mon-budget.json';a.click();URL.revokeObjectURL(url);};
+$('importBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());if(!obj||typeof obj!=='object'||Array.isArray(obj))throw Error();if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){db=obj;save();ensure(currentKey());render();alert('Sauvegarde importée.');}}catch(err){alert('Fichier de sauvegarde invalide.');}e.target.value='';};
+</script></body></html>
