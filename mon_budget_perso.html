@@ -20,6 +20,7 @@ button{border:0;border-radius:11px;padding:12px 15px;background:#2563eb;color:#f
 .actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{font-size:12px;padding:9px 11px}.empty{text-align:center;color:#697386;padding:20px 0}
 hr{border:0;border-top:1px solid #edf0f4;margin:13px 0}.note{font-size:12px;color:#6b7280;line-height:1.45}
 @media(min-width:560px){main{padding-top:30px}}
+input[type="month"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;min-height:47px}
 </style></head>
 <body><main>
 <header class="top"><div><h1>Mon budget perso</h1><div class="muted">Mes revenus · mes dépenses · mon reste</div></div><div style="font-size:28px">💶</div></header>
@@ -83,7 +84,26 @@ function load(){try{db=JSON.parse(localStorage.getItem(KEY)||'{}');if(!db||typeo
 function save(){localStorage.setItem(KEY,JSON.stringify(db));$('saveState').textContent='✓ Sauvegardé';}
 function ensure(k){if(!db[k])db[k]={salary:0,expenses:[]};}
 function data(){let k=currentKey();ensure(k);return db[k];}
+// Reporte les dépenses fixes de chaque mois sur le suivant, en "À payer"
+const newId=()=>Date.now()+Math.random();
+const sameName=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+function remember(d,sid){d.seen=d.seen||[];if(!d.seen.includes(sid))d.seen.push(sid);}
+function carryFixed(upTo){
+ const keys=Object.keys(db).filter(k=>/^\d{4}-\d{2}$/.test(k)&&k<=upTo).sort();
+ keys.forEach((k,i)=>{
+  const d=db[k];d.expenses=d.expenses||[];
+  if(i>0)(db[keys[i-1]].expenses||[]).filter(x=>x.kind==='Fixe').forEach(x=>{
+   x.sid=x.sid||x.id;
+   if((d.seen||[]).includes(x.sid)||d.expenses.some(y=>y.sid===x.sid))return;
+   const twin=d.expenses.find(y=>y.kind==='Fixe'&&!y.sid&&sameName(y.name,x.name));
+   if(twin)twin.sid=x.sid;else d.expenses.push({...x,id:newId(),paid:false});
+   remember(d,x.sid);
+  });
+  d.expenses.filter(x=>x.kind==='Fixe').forEach(x=>{x.sid=x.sid||x.id;remember(d,x.sid);});
+ });
+}
 function render(){
+ data();carryFixed(currentKey());save();
  let d=data(), xs=d.expenses||[], total=xs.reduce((s,x)=>s+x.amount,0), paid=xs.filter(x=>x.paid).reduce((s,x)=>s+x.amount,0), due=total-paid, salary=Number(d.salary)||0;
  $('salary').value=d.salary||'';$('endBalance').textContent=money(salary-total);$('endBalance').style.color=salary-total<0?'#fca5a5':'#fff';
  $('paidTotal').textContent=money(paid);$('dueTotal').textContent=money(due);$('available').textContent=money(salary-paid);$('allTotal').textContent=money(total);$('budgetTotal').textContent='Budget : '+money(salary);
@@ -105,7 +125,7 @@ function render(){
   let actions=document.createElement('div');actions.className='actions';actions.style.justifyContent='flex-end';actions.style.marginTop='5px';
   let toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=x.paid?'Annuler paiement':'Marquer payée';toggle.onclick=()=>{x.paid=!x.paid;save();render();};
   let edit=document.createElement('button');edit.className='secondary';edit.textContent='Modifier';edit.onclick=()=>startEdit(x.id);
-  let del=document.createElement('button');del.className='danger';del.textContent='Supprimer';del.onclick=()=>{if(confirm('Supprimer cette dépense ?')){d.expenses=d.expenses.filter(y=>y.id!==x.id);save();render();}};
+  let del=document.createElement('button');del.className='danger';del.textContent='Supprimer';del.onclick=()=>{if(confirm('Supprimer cette dépense ?')){if(x.sid)remember(d,x.sid);d.expenses=d.expenses.filter(y=>y.id!==x.id);save();render();}};
   actions.append(toggle,edit,del);right.append(amt,actions);el.append(main,right);list.append(el);
  });
  let keys=Object.keys(db).sort().reverse();$('monthCount').textContent=keys.length;
@@ -116,7 +136,7 @@ function startEdit(id){let x=data().expenses.find(z=>z.id===id);if(!x)return;edi
 $('month').value=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
 load();ensure(currentKey());save();render();
 $('salary').addEventListener('change',()=>{data().salary=Math.max(0,Number($('salary').value)||0);save();render();});
-$('expenseForm').addEventListener('submit',e=>{e.preventDefault();let d=data(), item={id:editing||Date.now(),name:$('expenseName').value.trim(),amount:Math.round(Number($('expenseAmount').value)*100)/100,category:$('category').value,kind:$('kind').value,paid:$('paid').value==='true'};if(!item.name||item.amount<=0)return;if(editing){let i=d.expenses.findIndex(x=>x.id===editing);if(i>=0)d.expenses[i]=item;}else d.expenses.push(item);save();resetForm();render();});
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();let d=data(), item={id:editing||Date.now(),name:$('expenseName').value.trim(),amount:Math.round(Number($('expenseAmount').value)*100)/100,category:$('category').value,kind:$('kind').value,paid:$('paid').value==='true'};if(!item.name||item.amount<=0)return;if(editing){let i=d.expenses.findIndex(x=>x.id===editing);if(i>=0){if(d.expenses[i].sid)item.sid=d.expenses[i].sid;d.expenses[i]=item;}}else d.expenses.push(item);if(item.kind==='Fixe')item.sid=item.sid||item.id;if(item.sid)remember(d,item.sid);save();resetForm();render();});
 $('cancelEdit').onclick=resetForm;
 $('month').addEventListener('change',()=>{ensure(currentKey());save();resetForm();render();});
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(z=>{z.classList.toggle('active',z===b);z.classList.toggle('secondary',z!==b);});render();});
